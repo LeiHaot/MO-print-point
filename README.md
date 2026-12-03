@@ -11,15 +11,19 @@
 
 两条路线都提供同样的技能、Python 脚本和合成输入。下文命令均在此目录执行。
 
-## 安装依赖
+## 硬性环境要求
 
-| 组件 | 用途 |
+| 生成文件所需 | 检查方式 |
 | --- | --- |
-| Windows 桌面及可运行的 Origin 或 OriginPro | 通过 `Origin.Application` COM 保存原生 OPJU 和执行 Savitzky–Golay。用自己的许可启动一次 Origin 并完成首次设置。 |
-| 64 位 CPython 3.11 | 创建项目虚拟环境和运行脚本。 |
-| Times New Roman | 生成轴刻度、图例和标题所用的字体。 |
-| 支持 SVG 的桌面 Microsoft PowerPoint | 打开、查看和编辑 PPTX。生成文件由 Python 完成。 |
-| Codex | 可选，用于对话中调用技能。 |
+| **64 位 Windows 桌面环境** | 在目标电脑上运行下面的 PowerShell 命令。绘图需要启动 Windows COM 桌面服务器。 |
+| **Origin 或 OriginPro 桌面版** | 安装后用有效许可启动一次并完成首次设置。须注册并允许启动 `Origin.Application` COM。原谱和原生平滑都需要 Origin。 |
+| **64 位 CPython 3.11** | 用它创建项目虚拟环境，执行下面的 Python 版本和位数检查。 |
+| **Times New Roman** | 安装 Windows 字体，在下面检查 Matplotlib 是否能找到字体。 |
+| **Python 依赖** | 在同一虚拟环境安装 [requirements.txt](requirements.txt) 中锁定的 pywin32、Matplotlib、python-pptx、Pillow 和 lxml。 |
+
+**查看和编辑 PPTX** 需要支持 SVG 的桌面 Microsoft PowerPoint，生成 PPTX 只用 Python。**在对话中使用 `$mo-print-point`** 需要 Codex，直接运行脚本只需上表的环境。
+
+## 安装和检查依赖
 
 在 PowerShell 创建虚拟环境。若系统用 `py -3.11` 启动 3.11，把第一行的 `python` 换成 `py -3.11`。
 
