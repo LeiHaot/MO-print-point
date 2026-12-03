@@ -8,7 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / "examples"
+EXAMPLE = ROOT / "示例"
 sys.path.insert(0, str(ROOT / "mo-print-point" / "scripts"))
 
 from plot_spectra import prepare
@@ -21,7 +21,7 @@ from pptx.oxml.ns import qn
 
 class TestV1(unittest.TestCase):
     def setUp(self):
-        self.spec = json.loads((EXAMPLE / "spectrum-raw.json").read_text("utf-8"))["panels"][0]
+        self.spec = json.loads((EXAMPLE / "绘图配置.json").read_text("utf-8"))["panels"][0]
         self.spec["file"] = str(EXAMPLE / self.spec["file"])
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

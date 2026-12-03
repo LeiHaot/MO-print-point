@@ -1,4 +1,4 @@
 interface:
   display_name: "MO-print-point"
-  short_description: "用 Origin 绘制原谱或平滑光谱，输出工程与文字可编辑的 PowerPoint 矢量图"
-  default_prompt: "用 $mo-print-point 按导师版式画这组光谱，输出 Origin 工程和 PowerPoint 矢量图。"
+  short_description: "用 MATLAB 或 Origin 绘制光谱，导出原生工程、文字可编辑的 PowerPoint 和整页 EMF"
+  default_prompt: "用 $mo-print-point 按导师版式画这份数据，给我可编辑的原生图和 PowerPoint 矢量图。"

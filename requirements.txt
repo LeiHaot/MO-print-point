@@ -1,6 +1,6 @@
-# CPython 3.11 x64 on Windows. Versions used for the package verification.
-pywin32==312
+numpy==2.4.4
 matplotlib==3.11.0
 python-pptx==1.0.2
 Pillow==12.2.0
 lxml==6.1.1
+pywin32==312

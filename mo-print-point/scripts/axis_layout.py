@@ -7,6 +7,24 @@ from decimal import Decimal, ROUND_FLOOR
 _STEPS = (1, 2, 2.5, 5, 1.5, 3, 4)
 
 
+def tick_strings(ticks):
+    # Use the shortest precision that faithfully distinguishes neighboring ticks.
+    step = ticks[1] - ticks[0]
+    extent = max(abs(ticks[0]), abs(ticks[-1]))
+    if 1e-4 <= extent < 1e7:
+        for decimals in range(16):
+            labels = [format(t, f".{decimals}f") for t in ticks]
+            if all(abs(float(s) - t) <= abs(step) * 1e-7 for s, t in zip(labels, ticks)):
+                return [s.replace("-", "−") for s in labels]
+    for precision in range(3, 18):
+        labels = [format(t, f".{precision}g") for t in ticks]
+        if len(set(labels)) == len(ticks) and all(
+            abs(float(label) - t) <= abs(step) * 1e-7 for label, t in zip(labels, ticks)
+        ):
+            return [s.replace("-", "−") for s in labels]
+    raise ValueError("The selected tick numbers need a different unit for display.")
+
+
 def _decimal(value):
     number = float(value)
     if not math.isfinite(number):

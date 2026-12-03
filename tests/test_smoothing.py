@@ -13,7 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mo-print-point" / "scripts"))
 
-from plot_spectra import render, terminal_choice
+from plot_spectra import render, resolve_backend, SoftwareChoiceRequired, terminal_choice
 from smoothing import MENU, SmoothingChoiceRequired, resolve_smoothing
 
 
@@ -24,9 +24,30 @@ class TestSmoothing(unittest.TestCase):
     def resolve(self, **choice):
         return resolve_smoothing({"smoothing": choice}, self.panels)
 
+    def test_missing_software_precedes_smoothing_or_file_access(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            recipe = folder / "config.json"
+            recipe.write_text(json.dumps({"smoothing": {"mode": "7"}}), encoding="utf8")
+            with self.assertRaises(SoftwareChoiceRequired) as missing:
+                render(recipe, folder / "new")
+            self.assertEqual(str(missing.exception).splitlines()[-2:], ["1. MATLAB", "2. Origin"])
+            self.assertFalse((folder / "new").exists())
+
+    def test_software_choice_is_independent_of_smoothing(self):
+        cfg = {"smoothing": {"mode": "custom", "window": 15}}
+        with patch("builtins.input", side_effect=["1"]), redirect_stdout(StringIO()):
+            self.assertEqual(resolve_backend(cfg, interactive=True), "matlab")
+            terminal_choice(cfg)
+        with patch("builtins.input", side_effect=AssertionError("unexpected prompt")):
+            for name in ("MATLAB", "Origin"):
+                self.assertEqual(resolve_backend({"backend": name}, interactive=True), name.lower())
+        with self.assertRaises(ValueError):
+            resolve_backend({"backend": "unknown"})
+
     def test_unanswered_render_does_not_create_files(self):
-        example = ROOT / "examples"
-        cfg = json.loads((example / "spectrum-raw.json").read_text(encoding="utf8"))
+        example = ROOT / "示例"
+        cfg = json.loads((example / "绘图配置.json").read_text(encoding="utf8"))
         cfg.pop("smoothing", None)
         cfg["panels"][0]["file"] = str(example / cfg["panels"][0]["file"])
         expected = ["1. 不平滑", "2. 平滑（Codex 决定）", "3. 平滑自定义",

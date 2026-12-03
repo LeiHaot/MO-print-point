@@ -1,4 +1,4 @@
-"""Build a native Origin project and its PowerPoint figure from the same input."""
+"""Build the selected MATLAB or Origin figure and its PowerPoint companion."""
 
 import argparse
 import csv
@@ -126,6 +126,26 @@ def prepare(config, folder):
     return assign_axes(config, load_panels(config, folder))
 
 
+SOFTWARE_MENU = "1. MATLAB\n2. Origin"
+
+
+class SoftwareChoiceRequired(ValueError):
+    """No plotting software was selected for this request."""
+
+
+def resolve_backend(config, interactive=False):
+    choice = config.get("backend")
+    if choice is None:
+        if not interactive:
+            raise SoftwareChoiceRequired("本次用哪个软件画图？\n" + SOFTWARE_MENU)
+        print(SOFTWARE_MENU)
+        choice = input("请选择 MATLAB 或 Origin：").strip()
+        choice = {"1": "matlab", "2": "origin"}.get(choice, choice)
+    if not isinstance(choice, str) or choice.strip().lower() not in ("matlab", "origin"):
+        raise ValueError("绘图软件可选 MATLAB 或 Origin。")
+    return choice.strip().lower()
+
+
 def terminal_choice(config):
     selection = config.get("smoothing")
     unanswered = selection is None or (isinstance(selection, dict) and selection.get("mode") is None)
@@ -142,7 +162,10 @@ def terminal_choice(config):
 
 def processing_record(config, panels, smoothing):
     """Record the actual draw path and sampled maxima, using original X units."""
-    report = {"skill": "mo-print-point", "version": "v2", "smoothing": smoothing, "panels": []}
+    report = {"skill": "mo-print-point", "version": "v3", "backend": config["backend"],
+              "smoothing": dict(smoothing), "panels": []}
+    if smoothing["window"] is not None:
+        report["smoothing"]["boundary_detail"] = "symmetric reflection including each finite segment's endpoints"
     for spec, panel in zip(config["panels"], panels):
         entries = []
         for series in panel["series"]:
@@ -159,6 +182,7 @@ def processing_record(config, panels, smoothing):
 
 def render(config_file, destination, *, interactive=False):
     config = json.loads(config_file.read_text(encoding="utf-8-sig"))
+    backend = config["backend"] = resolve_backend(config, interactive)
     if interactive:
         terminal_choice(config)
     panels = load_panels(config, config_file.parent)
@@ -168,24 +192,35 @@ def render(config_file, destination, *, interactive=False):
     destination = destination.resolve()
     if destination.exists():
         raise FileExistsError(f"Choose a new output directory: {destination}")
-    from origin_source import write_origin
     from ppt_export import write_ppt
-    from vector_base import write_base
+    from emf_export import export_emf
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # Publish the directory together after both applications have saved.
     with tempfile.TemporaryDirectory(prefix="line-plot-", dir=destination.parent) as temp:
         output = Path(temp) / "figure"
         output.mkdir()
-        project = output / "figure.opju"
-        write_origin(panels, project, export_bases=False,
-                     finalize_panels=lambda processed: assign_axes(config, processed))
-        bases = [write_base(p, output / f"panel-{i}.svg") for i, p in enumerate(panels, 1)]
+        def finalize_panels(processed):
+            return assign_axes(config, processed)
+
+        if backend == "matlab":
+            from matlab_source import write_matlab
+            bases = write_matlab(panels, output, finalize_panels)
+            native_files = [output / f"panel-{i}.fig" for i in range(1, len(panels) + 1)]
+        else:
+            from origin_source import write_origin
+            from vector_base import write_base
+            project = output / "figure.opju"
+            write_origin(panels, project, export_bases=False, finalize_panels=finalize_panels)
+            native_files = [project]
+            bases = [write_base(p, output / f"panel-{i}.svg") for i, p in enumerate(panels, 1)]
         write_ppt(panels, bases, output / "figure.pptx")
+        emf_files = export_emf(output / "figure.pptx", output)
         record = processing_record(config, panels, smoothing)
+        record["emf_files"] = [file.name for file in emf_files]
         (output / "processing.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-        for p in [project, output / "figure.pptx", *map(Path, bases)]:
+        for p in [*native_files, output / "figure.pptx", *map(Path, bases)]:
             if not p.is_file() or not p.stat().st_size:
                 raise RuntimeError(f"Missing output: {p.name}")
         output.rename(destination)

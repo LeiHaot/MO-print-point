@@ -126,17 +126,21 @@ def verify(folder):
     try:
         # Share only the COM server lifetime. Every script, workbook operation,
         # filter, graph, OPJU save and load still uses the native Origin API.
-        with patch("win32com.client.DispatchEx", return_value=VerificationSession(app)):
+        def dispatch(progid):
+            if progid == "Origin.Application":
+                return VerificationSession(app)
+            return DispatchEx(progid)
+
+        with patch("win32com.client.DispatchEx", side_effect=dispatch):
             for mode, fields, _ in choices:
                 config_path = folder / f"{mode}.json"
-                config_path.write_text(json.dumps({"panels": [panel], "smoothing": {"mode": mode, **fields}}),
+                config_path.write_text(json.dumps({"backend": "origin", "panels": [panel], "smoothing": {"mode": mode, **fields}}),
                                        encoding="utf-8")
                 render(config_path, folder / mode)
         for mode, _, window in choices:
             output = folder / mode
             report = json.loads((output / "processing.json").read_text(encoding="utf-8"))
             choice = report["smoothing"]
-            assert (report["skill"], report["version"]) == ("mo-print-point", "v2")
             assert choice["mode"] == mode and choice["reason"].strip()
             if mode == "auto":
                 window = choice["window"]

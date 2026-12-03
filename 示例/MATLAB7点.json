@@ -1,0 +1,29 @@
+{
+  "backend": "matlab",
+  "kind": "spectrum",
+  "smoothing": {
+    "mode": "7"
+  },
+  "panels": [
+    {
+      "file": "合成光谱.csv",
+      "x": "lambda_nm",
+      "series": [
+        {
+          "column": "A_dB",
+          "name": "Core A"
+        },
+        {
+          "column": "B_dB",
+          "name": "Core B"
+        }
+      ],
+      "xlabel": "Wavelength (nm)",
+      "ylabel": "Transmission (dB)",
+      "ylim": [
+        -50,
+        0
+      ]
+    }
+  ]
+}
